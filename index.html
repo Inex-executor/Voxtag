@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>Monkey Tag</title><meta name="claude:search" content="Monkey Tag is a 3D tag game in the style of Gorilla Tag, in Dutch. Play a legless fox that pushes, jumps and climbs with its two arms while infected players chase you, on desktop, phone or VR, with bots or with others in a room.">
+<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>Fox Tag</title><meta name="claude:search" content="Fox Tag is a 3D tag game in the style of Gorilla Tag, in Dutch. Play a legless fox that pushes, jumps and climbs with its two arms while infected players chase you, on desktop, phone or VR, with bots or with others in a room.">
 <style>
 body{margin:0;overflow:hidden;font:16px system-ui;color:#fff;background:#10301f;touch-action:none;user-select:none;-webkit-user-select:none}
 #menu{position:fixed;inset:0;text-shadow:0 1px 4px #000;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;background:#10301f99;z-index:3}
@@ -28,7 +28,7 @@ canvas{touch-action:none;display:block}
 #feed{position:fixed;left:8px;top:35%;white-space:pre-line;pointer-events:none;text-shadow:0 1px 3px #000}
 .pvr #hud,.pvr #info,.pvr #feed,.pvr #lobby,.pvr #talk,.pvr #vid{display:none!important}.hands .t{display:none!important}
 </style></head><body>
-<div id="menu"><h1>🐒 Monkey Tag</h1>
+<div id="menu"><h1>🦊 Fox Tag</h1>
 <div class="scr" id="main" style="display:flex"><input id="name" placeholder="Je naam" maxlength="14"><button id="pub">Spelen</button><button id="priv">Lobby maken</button><input id="code" placeholder="Kamercode" maxlength="6"><button id="join">Lobby joinen</button><button id="camplay">📷 Spelen met camera</button><button id="vr">VR starten</button><button id="bcus">Aanpassen</button><button id="bset">Instellingen</button><div id="err"></div></div>
 <div class="scr" id="cus"><button id="fc"></button><button id="sc"></button><button class="back">Terug</button></div>
 <div class="scr" id="set"><button id="sens"></button><button id="vol"></button><button id="shad"></button><div id="binds"></div><button id="edit">Knoppen verplaatsen (slepen; tik = grootte)</button><button id="reset">Knoppen herstellen</button><button id="text"></button><button id="ui"></button><button id="left"></button><button id="calm"></button><button id="cb"></button><button id="cue"></button><button class="back">Terug</button></div></div>
@@ -465,16 +465,18 @@ function host(dt){
     if(g.s==='countdown'){g.inf=[];const v=net?hs.map(p=>p.presence.v.vote):[vote],c=m=>v.filter(x=>x===m).length;g.map=MAPS.map((_,m)=>m).sort((x,y)=>c(y)-c(x))[0];const mv=net?hs.map(p=>p.presence.v.mv|0):[myMode],mc=m=>mv.filter(x=>x===m).length;let md=[0,1,2,3].sort((x,y)=>mc(y)-mc(x))[0];g.mode=md===3?Math.random()*3|0:md;g.team={};g.score=[0,0];phase('starting',g.map<2||g.map>6?MODES[g.mode]:'Monster Survival');setMap(g.map);bots.forEach(spawn);if(inMaze())spawn(self);}
     else if(g.s==='starting'){g.players=a.map(p=>p.id);const pick=g.pick;phase('playing','');g.bm=null;
       if(pvp||(!inMaze()&&g.mode!==2)){const p=a.find(q=>q.id===pick)||a[Math.random()*a.length|0];g.inf=[p.id];g.safe={[p.id]:3};g.msg=p.name+(inMaze()?' is het MONSTER!':' is besmet!');}}
-    else{g.inf=[];phase('countdown','Volgende ronde');}
+    else{g.inf=[];g.players=null;g.pick=g.bm=g.by=null;g.safe={};g.held={};g.items=[];g.team={};g.score=[0,0];mon=[];g.mon=[];bots=[];phase('countdown','Volgende ronde');spawn(self);}
   }
 }
 const NL={lobby:'Lobby',countdown:'Aftellen',starting:'Start',playing:'Bezig',over:'Einde'};
 function hud(){const a=everyone(),n=a.filter(p=>g.inf.includes(p.id)).length;
   if(inMaze())return $('#hud').textContent=`${Math.max(0,Math.ceil(g.t))}s · Monster Survival · vrij: ${a.length-n}${code?' · '+code:''}\n${g.inf[0]===myId()&&a.length>1?'Jij bent het MONSTER! ':g.inf.includes(myId())?'Jij bent gepakt! ':''}${g.msg}`;
   if(g.mode===2&&g.team)return $('#hud').textContent=`${Math.max(0,Math.ceil(g.t))}s · King of the Hill · Rood ${g.score[0]|0} – Blauw ${g.score[1]|0}\n${g.team[myId()]===0?'Jij: rood':g.team[myId()]===1?'Jij: blauw':''} ${g.msg}`;
-  $('#hud').textContent=`${Math.max(0,Math.ceil(g.t))}s · 🐒 ${a.length-n} · 🟢 ${n}${code?' · '+code:''}\n${g.inf.includes(myId())?'Jij bent besmet! ':''}${g.msg}${net?'':' (bots)'}`;}
+  $('#hud').textContent=`${Math.max(0,Math.ceil(g.t))}s · 🦊 ${a.length-n} · 🟢 ${n}${code?' · '+code:''}\n${g.inf.includes(myId())?'Jij bent besmet! ':''}${g.msg}${net?'':' (bots)'}`;}
 let last=performance.now(),sent=0;
-setInterval(()=>{
+function oops(e){console.error(e);$('#info').textContent='⚠️ Fout: '+e.message;}
+const safe=f=>()=>{try{f();}catch(e){oops(e);}};
+setInterval(safe(()=>{
   if(!me)return;const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;
   const k=a=>keys[cfg.keys[a]]||tap[cfg.keys[a]]?1:0,h=a=>!!(input[a]||tap[a]);
   self.input={vr:vrHands()||camHands(),yaw,pitch,f:k('f')-k('b')-jy,s:k('r')-k('l')+jx,jump:!!k('jump')||h('jump'),climb:!!k('climb')||h('climb'),sprint:!!k('sprint')||h('sprint'),slide:!!k('slide')||h('slide'),hop:h('slide')&&!k('slide'),gl:!!k('gl')||h('gl'),gr:!!k('gr')||h('gr')};
@@ -490,7 +492,7 @@ setInterval(()=>{
     net.presence({v:{n:self.name,ready:ready_,vote,mv:myMode,q:myQ,age:me?(performance.now()-joinedAt)/1000:0,pk:punching(),yw:r(yaw),fg:camFingers(),gp:(hands()||[0,0]).map(h=>h?h.map(r):0),fc:cfg.fc,sc:cfg.sc,x:r(self.x),y:r(self.y),z:r(self.z),hidden:document.hidden},
       g:isHost()?{...g,bots:bots.map(b=>[b.id,r(b.x),r(b.y),r(b.z)])}:null}).catch(()=>{});}
   hud();lobby();chat();info();
-},33);
+}),33);
 const QUICK=['Hallo!','Help!','Volg mij','Goed gedaan','👋 Zwaai','💃 Dans','🏆 Juich'];
 let myMode=0,myQ=[0,0],seenQ={},muted={},emotes={},feed=[];
 function chat(){const all=[{peer:myId(),n:self.name,q:myQ},...humans().filter(p=>!p.sameTab).map(p=>({peer:p.peer,n:String(p.presence.v.n).slice(0,14),q:p.presence.v.q}))];
@@ -741,7 +743,19 @@ document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k,up=()=>{in
   b.onpointerup=b.onpointercancel=b.onlostpointercapture=up;});
 const FUR=[0xe8601a,0x1f8f8a,0x8a5a2e,0x3f4f73,0x7a3fc2,0xd93a2b],SCARF=[0xffb627,0xe8503a,0x3aa0e8,0xc65bd6,0xf2f2f2];
 let prev=performance.now(),bob=0,roll=0;
-ren.setAnimationLoop(function loop(){
+// VR: zwevend bord om de map te kiezen
+const vrC=document.createElement('canvas');vrC.width=512;vrC.height=160;const vrT=new THREE.CanvasTexture(vrC),vrS=new THREE.Sprite(new THREE.SpriteMaterial({map:vrT,depthTest:false}));
+vrS.scale.set(1.6,.5,1);vrS.renderOrder=999;vrS.visible=false;scene.add(vrS);let vrKey='',vrAt=0,vrWas=false;
+function nextMap(){if(!me||!(g.s==='lobby'||g.s==='countdown')||performance.now()-vrAt<700)return;vrAt=performance.now();vote=(vote+1)%MAPS.length;if(isHost()&&g.s==='countdown')g.t=DUR.countdown;}
+for(const i of[0,1]){const c=ren.xr.getController(i);c.addEventListener('select',nextMap);}
+function vrMenu(){vrS.visible=!!me&&(ren.xr.isPresenting||!!phoneVR)&&(g.s==='lobby'||g.s==='countdown');
+  const fist=!!self.input?.vr?.fist?.some(Boolean);if(vrS.visible&&fist&&!vrWas)nextMap();vrWas=fist;if(!vrS.visible)return;
+  vrS.position.set(self.x-Math.sin(yaw)*2,self.y+1.9,self.z-Math.cos(yaw)*2);
+  const key=vote+' '+Math.ceil(g.t);if(key===vrKey)return;vrKey=key;const x=vrC.getContext('2d');x.fillStyle='#17251c';x.fillRect(0,0,512,160);x.textAlign='center';
+  x.fillStyle='#ffb627';x.font='bold 48px sans-serif';x.fillText('Map: '+MAPS[vote],256,65);x.fillStyle='#fff';x.font='28px sans-serif';
+  x.fillText('Vuist of trigger = volgende map',256,112);if(g.s==='countdown')x.fillText('Start over '+Math.ceil(g.t)+'s',256,148);vrT.needsUpdate=true;}
+ren.setAnimationLoop(()=>{try{frame();}catch(e){oops(e);}});
+function frame(){
   const now=performance.now(),dt=Math.max(.001,Math.min(.1,(now-prev)/1000));prev=now;
   if(me){const seen={};
     everyone().forEach(p=>{seen[p.id]=1;const own=p.id===myId();let m=meshes[p.id];
@@ -779,6 +793,11 @@ ren.setAnimationLoop(function loop(){
   else{const a=now/9000;cam.position.set(Math.sin(a)*24,7,Math.cos(a)*24);cam.lookAt(0,3,0);}
   hill.visible=g.mode===2&&!inMaze();drawMonsters(now,dt);extras(now);sounds(dt);
   const xr=ren.xr.isPresenting;if(xr&&me){rig.position.set(self.x,self.y+1.5,self.z);rig.rotation.y=yaw;}else{rig.position.set(0,0,0);rig.rotation.y=0;}
-  drawItems();
-  if(phoneVR&&me)stereo();else ren.render(scene,cam);});
+  drawItems();vrMenu();
+  if(phoneVR&&me)stereo();else ren.render(scene,cam);}
+// VR: eerst een map kiezen, dan gaat VR aan
+const startVR=$('#vr').onclick;
+$('#vr').onclick=()=>{const box=document.createElement('div');box.style.cssText='position:fixed;inset:0;z-index:99;background:#17251cf2;display:flex;flex-direction:column;align-items:center;gap:8px;overflow:auto;padding:calc(20px + env(safe-area-inset-top)) 20px 30px';
+  const add=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='width:min(320px,100%);flex:none';b.onclick=f;box.append(b);};
+  MAPS.forEach((n,i)=>add(n,()=>{box.remove();vote=i;startVR();}));add('Terug',()=>box.remove());document.body.append(box);};
 </script></body></html>
